@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 from streamlit.testing.v1 import AppTest
 from sqlalchemy.exc import OperationalError
+from streamlit.errors import StreamlitAPIException
 
 from core.additional_subjects import SUBJECT_CONTENT as ADDITIONAL_SUBJECT_CONTENT
 from core.db import _read_database_questions, load_questions
@@ -58,7 +59,7 @@ class CoreSubjectPageTests(unittest.TestCase):
             pool_recycle=1800,
         )
 
-    def test_mysql_connection_error_suggests_starting_xampp_mysql(self):
+    def test_mysql_connection_error_suggests_checking_host_reachability(self):
         error = OperationalError(
             "SELECT ...",
             {},
@@ -72,7 +73,31 @@ class CoreSubjectPageTests(unittest.TestCase):
 
         self.assertEqual(questions, [])
         self.assertIn("MySQL error 2003", message)
-        self.assertIn("Start MySQL in the XAMPP Control Panel", message)
+        self.assertIn("configured host and port are reachable", message)
+
+    def test_missing_mysql_configuration_uses_bundled_questions_without_error(self):
+        with (
+            patch("core.db.st.secrets", {"connections": {}}),
+            patch("core.db._read_database_questions") as read_database,
+        ):
+            questions, message = load_questions("Engineering Mechanics")
+
+        self.assertEqual(len(questions), 10)
+        self.assertIsNone(message)
+        read_database.assert_not_called()
+
+    def test_streamlit_connection_error_has_cloud_secrets_guidance(self):
+        with (
+            patch("core.db._mysql_connection_configured", return_value=True),
+            patch(
+                "core.db._read_database_questions",
+                side_effect=StreamlitAPIException("missing connection URL"),
+            ),
+        ):
+            questions, message = load_questions("Engineering Mechanics")
+
+        self.assertEqual(len(questions), 10)
+        self.assertIn("[connections.mysql] URL", message)
 
     def test_missing_mysql_driver_falls_back_with_actionable_message(self):
         with patch(
