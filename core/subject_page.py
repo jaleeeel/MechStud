@@ -10,8 +10,45 @@ from core.formula_engine import derive_expression, evaluate_expression, format_f
 from core.unit_convert import format_quantity
 
 
+SUBJECT_EBOOKS = {
+    "Automotive Engineering": "https://ftp.idu.ac.id/wp-content/uploads/ebook/tdg/ADVANCED%20ENGINE%20TECHNOLOGY%20AND%20PERFORMANCE/Automotive%20Engineering%20Powertrain,%20Chassis%20System%20and%20Vehicle%20Body.pdf",
+    "Engineering Design": "https://www.mechfamily-ju.com/storage/images/files/file_1731443577xeDvd.pdf",
+    "Engineering Mechanics": "https://www.scribd.com/document/746631656/Engineering-Mechanics-by-Ferdinand-Singer-2nd-Edition",
+    "Fluid Mechanics": "https://www.scribd.com/document/351752334/fluid-mechanics",
+    "Heat Transfer": "https://www.scribd.com/presentation/433362007/Heat-Transfer",
+    "HVAC & Refrigeration": "https://www.slideshare.net/slideshow/hvac-and-refrigeration-system/157334398",
+    "Hydraulics & Pneumatics": "https://www.scribd.com/doc/256761588/Applied-Hydraulics-and-Pneumatics",
+    "Machine Design": "https://www.scribd.com/document/336338217/Machine-design",
+    "Manufacturing Processes": "https://www.scribd.com/doc/295102323/Manufacturing-Process",
+    "Materials Engineering": "https://www.scribd.com/document/379056271/Engineering-Materials",
+    "Mechanical Vibrations": "https://www.scribd.com/document/521093916/Mechanical-Vibrations-by-Das-JBK",
+    "Power Plant & Energy Systems": "https://www.scribd.com/document/730528867/Topic-1-Introduction-ME-416-1",
+    "Strength of Materials": "https://www.scribd.com/document/562531692/Strength-of-Materials",
+    "Thermodynamics": "https://www.scribd.com/document/374438736/Thermodynamics-1-by-Hipolito-Sta-Maria-optimized-pdf",
+}
+
+
 def _slug(subject: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", subject.lower()).strip("_")
+
+
+def _render_ebook(subject: str) -> None:
+    ebook_url = SUBJECT_EBOOKS.get(subject)
+    if not ebook_url:
+        return
+
+    st.subheader("e-Book")
+    if ebook_url.lower().endswith(".pdf"):
+        st.pdf(ebook_url, height=700)
+        st.caption("Reading the PDF directly on this page.")
+    else:
+        st.info("This reference is hosted by an external document service.")
+        st.link_button(
+            "Open e-Book",
+            ebook_url,
+            type="primary",
+            use_container_width=True,
+        )
 
 
 def _render_examples(examples: list[dict[str, Any]]) -> None:
@@ -141,6 +178,8 @@ def _render_quiz(subject: str, questions: list[dict[str, Any]]) -> None:
 
 def render_subject_page(subject: str, examples: list[dict[str, Any]]) -> None:
     st.header(subject)
+    _render_ebook(subject)
+    st.divider()
     _render_examples(examples)
     st.divider()
     questions, database_message = load_questions(subject)
